@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What speeding buys you</title>
+<meta name="description" content="How much time does speeding really save, and how much riskier is it? A rough, interactive estimate with traffic lights, stop signs and cited road safety research.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101614);--ink:light-dark(#14201b,#eef4f1);--soft:light-dark(#4c5a54,#a9b8b1);--line:light-dark(#d5ddd9,#2c3833);--sign:light-dark(#00694a,#00513a);--save:light-dark(#00805a,#2fae83);--risk:light-dark(#c8470b,#e8702a);--panel:light-dark(#f1f4f2,#18211d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(26px,4vw,52px) max(5vw,16px)}
+section>*,header>*,footer>*{max-width:1160px;margin-inline:auto}
+h1,h2{line-height:1.08;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px);margin-block:0 18px}h2{font-size:clamp(25px,3.4vw,34px);margin-block:0 10px}
+p{max-width:68ch;margin-block:0 14px}section>p,header>p,footer>p{max-width:1160px}section>p>span{display:block;max-width:68ch}
+header{background:var(--sign);color:#fff}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px;border:3px solid #fff;border-radius:14px;padding:18px clamp(14px,3vw,28px)}
+.figs b{display:block;font-size:clamp(25px,6.4vw,68px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.figs small{display:block;font-size:15px;line-height:1.4;margin-top:4px}
+.over{margin-block:22px 8px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.over label{font-weight:800;font-size:20px;flex:1 1 220px}.over input{flex:1 1 100%}
+input[type=range]{accent-color:#ff8a3d;width:100%;height:44px;margin:0;cursor:pointer}
+button,select,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 14px}
+button{cursor:pointer;font-weight:600}
+header button{background:transparent;color:#fff;border-color:#fff9}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header button[aria-pressed=true]{background:#fff;color:#00513a;border-color:#fff}
+:focus-visible{outline:3px solid #ff8a3d;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#road{display:block;width:100%;height:200px;margin-top:10px}
+.replay{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}.replay input{flex:1 1 200px;width:auto}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px 40px;margin-top:20px}
+fieldset{border:0;border-top:3px solid var(--ink);margin:0;padding:10px 0 0}legend{font-weight:800;padding:0 10px 0 0;float:left;width:100%;margin-bottom:6px}
+fieldset label{display:flex;justify-content:space-between;align-items:center;gap:12px;clear:both;padding:5px 0}
+input[type=number]{width:92px}fieldset label.wide{display:block}fieldset select{width:100%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 44px;margin-top:18px}
+.two h3{margin:0 0 4px;font-size:18px}.two svg{display:block;width:100%;height:250px;cursor:crosshair;touch-action:pan-y}
+svg text{font-family:Overpass,Arial,sans-serif;font-size:13px}
+.alt{background:var(--panel)}
+.bars{margin-top:16px;display:grid;gap:14px}.bars div div{height:30px;border-radius:0 4px 4px 0;margin-top:3px;min-width:2px}
+.bars b{font-variant-numeric:tabular-nums}
+.big{font-size:clamp(24px,3.6vw,36px);font-weight:800;line-height:1.15;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+li{margin-bottom:10px;max-width:76ch}a{color:inherit;text-underline-offset:3px}
+.note{color:var(--soft);font-size:15px}
+@media(max-width:480px){table{font-size:13px}.figs{gap:12px 14px}}
+</style></head><body>
+<header>
+<h1>What speeding buys you, and what it costs</h1>
+<p>A rough, hypothetical estimate built from published studies and a few of our own assumptions. Not driving advice.</p>
+<div class="figs" aria-live="polite"><div><b id="fSave"></b><small id="fSaveT"></small></div><div><b id="fRisk"></b><small id="fRiskT"></small></div></div>
+<div class="over"><label for="over" id="overL"></label><div class="row" id="units"><button data-u="mph">mph over</button><button data-u="pct">% over</button></div><input type="range" id="over" min="0" step="1"></div>
+<svg id="road" role="img" aria-label="Two cars on the same trip, one at the limit and one speeding"></svg>
+<div class="replay"><button id="play">Replay this trip</button><button id="next">Try different lights</button><input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Time in the trip"></div>
+</header>
+
+<section><h2>Pick a trip</h2>
+<div class="row" id="presets"></div>
+<div class="fields">
+<fieldset><legend>Streets</legend>
+<label>Miles <input type="number" id="sMi" min="0" max="50" step="0.5"></label>
+<label>Speed limit, mph <input type="number" id="sLim" min="15" max="60" step="5"></label>
+<label>Traffic lights <input type="number" id="lights" min="0" max="40"></label>
+<label>Stop signs <input type="number" id="stops" min="0" max="40"></label></fieldset>
+<fieldset><legend>Highway</legend>
+<label>Miles <input type="number" id="hMi" min="0" max="600" step="1"></label>
+<label>Speed limit, mph <input type="number" id="hLim" min="45" max="85" step="5"></label></fieldset>
+<fieldset><legend>What gets in the way</legend>
+<label class="wide">How the lights are set<select id="sync"><option value="timed">Timed for the speed limit</option><option value="random">Not timed together</option></select></label>
+<label class="wide"><span id="trafL"></span><input type="range" id="traf" min="0" max="90" step="5"></label></fieldset>
+</div></section>
+
+<section class="alt"><h2 id="chH"></h2>
+<p><span>Both charts use the trip above. Move over them to read a value, tap to pick that speed.</span></p>
+<div class="two"><div><h3>Minutes saved</h3><svg id="c1" role="img" aria-label="Minutes saved by speed over the limit"></svg><p class="note">Line: average. Shaded: 8 in 10 trips fall here, depending on the lights.</p></div>
+<div><h3>Risk that someone dies, compared with driving the limit</h3><svg id="c2" role="img" aria-label="Death risk multiplier by speed over the limit"></svg><p class="note">Shaded: from the lowest to the highest estimate. Line: the middle.</p></div></div>
+<details><summary>Show the numbers as a table</summary><table><thead><tr><th>Over</th><th>Saved</th><th>Injury crash</th><th>Death</th></tr></thead><tbody id="tb"></tbody></table></details></section>
+
+<section><h2 id="lifeH"></h2>
+<p><span>One trip is very unlikely to kill anyone. But a death takes away about 40 years, so even a tiny extra chance adds up. Spread over everyone who drives this way, it looks like this per trip.</span></p>
+<div class="bars" id="bars"></div>
+<div class="two"><div><p class="big" id="oddsB"></p><p id="oddsT"></p></div><div><p class="big" id="milB"></p><p id="milT"></p></div></div></section>
+
+<section class="alt"><h2>Someone steps into the street</h2>
+<p><span id="stepT"></span></p><p class="big" id="stepB"></p><p><span id="stepR"></span></p>
+<p class="note"><span>Assumes 1.5 seconds to react and hard braking on a dry road.</span></p></section>
+
+<footer><h2>How this works, and what it can't tell you</h2>
+<div class="two"><div><h3>From published studies and US data</h3><p>How crash and death risk rise with speed, deaths per mile on each kind of road, years of life lost per death, and how deadly each speed is for a pedestrian.</p></div>
+<div><h3>Our own assumptions</h3><p>How the lights, stop signs, braking and traffic behave, and the step that turns results about all traffic into a low estimate for one driver.</p></div></div>
+<ul>
+<li><b>Time.</b> The page drives your trip 400 times at the limit and 400 times over it, with the same lights. Each light has a 90 second cycle, 45 of them green. Cars speed up and brake at normal rates and wait 3 seconds at a stop sign. These are our own simple settings, not a real road.</li>
+<li><b>Lights don't always erase the gain.</b> If they're timed for the limit, a speeding car reaches the next one while it's still red. If they aren't timed together, much of the gain survives on average, but any one trip can go either way.</li>
+<li><b>Crash and death risk.</b> <a href="https://toi.brage.unit.no/toi-xmlui/handle/11250/2602278">Elvik and others (2019)</a> pooled studies done since 2000. For deaths, risk rises with speed to the power 5.5, or by 0.08 per km/h on an exponential curve. For injury crashes we show the full spread, from their single-driver results (power 2.3, or 0.03) to their all-traffic results (3.9, or 0.06).</li>
+<li><b>The weak spots.</b> The death figures come from changes in the average speed of all traffic, and we apply them to one car. The authors say single-driver effects may be somewhat weaker. So our low end shrinks the death formulas by the same amount their single-driver crash results fall short of the all-traffic ones (to a power of 4.9, or 0.061). That step is ours, not theirs. They also trust results most below about 59 mph, so highway numbers are rougher. We stop at 10 times, because no study reaches that far. Your own risk also depends on the road, weather, car, seat belt and you.</li>
+<li><b>Starting risk.</b> Deaths per 100 million miles in 2022, from the <a href="https://www.fhwa.dot.gov/policyinformation/statistics/2022/pdf/fi30.pdf">Federal Highway Administration</a>: 0.63 for city interstates, 1.60 for city minor arterials, 0.76 for local streets (used when the limit is 25 or less). These averages already include people who speed, so they run a bit high for a driver at the limit. They count everyone killed, not only the driver.</li>
+<li><b>Years lost per death.</b> About 40, from <a href="https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/811443">NHTSA's 2007 count</a> of 1.68 million years lost, divided by about 41,000 deaths. <a href="https://ideas.repec.org/a/sae/medema/v30y2010i3pe12-e19.html">Redelmeier and Bayoumi (2010)</a> did a similar sum and found that Americans would come out ahead by driving slightly slower.</li>
+<li><b>Hitting a pedestrian.</b> Death risk by impact speed is from the <a href="https://aaafoundation.org/impact-speed-pedestrians-risk-severe-injury-death/">AAA Foundation (2011)</a>: 10% at 23 mph, 25% at 32, 50% at 42, 75% at 50, 90% at 58. We fill in between those points.</li>
+</ul>
+<h2>Does it match real driving?</h2>
+<ul><li>A 2026 study of <a href="https://doi.org/10.1038/s44458-026-00100-3">120 million US trips</a> found that keeping to the limit would add about 54 seconds a day per person.</li>
+<li>In Sydney, <a href="https://core.ac.uk/works/61641773">106 drivers tracked for five weeks</a> saved 26 seconds a day by speeding.</li>
+<li>In 2024, <a href="https://crashstats.nhtsa.dot.gov/Api/Public/ViewPublication/813823">11,288 people in the US</a> died in crashes that involved speeding, 29% of all road deaths.</li></ul>
+<p class="note">For learning only. It doesn't tell anyone how fast to drive. <a href="https://github.com/FieldHacker/speeding-calculator">Code on GitHub</a></p></footer>
+
+<script>
+//MODEL
+const MPH=0.44704,MI=1609.344,CYC=90,GRN=45,ACC=2,DEC=2.5,N=400,YEARS=40;
+const rand=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const fast=(lim,o,u)=>u==='pct'?lim*(1+o/100):lim+o;
+// Lights and stop signs spread evenly along the streets, mixed together
+function nodes(t){const n=t.lights+t.stops,a=[];if(t.sMi<=0)return a;let e=0;
+ for(let i=0;i<n;i++){e+=t.lights;const L=e>=n;if(L)e-=n;a.push({x:t.sMi*MI*(i+1)/(n+1),light:L})}return a}
+// Drives one car. Returns total seconds and [time, metres] points for the replay
+function drive(t,nd,off,vs,vh){let T=0,x=0,stopped=true;const p=[[0,0]];
+ const go=(to,v)=>{const L=to-x;let w=stopped?Math.min(v,Math.sqrt(2*ACC*L*.6)):v;const s=L/w+(stopped?w/2/ACC:0);x=to;stopped=false;return[s,w]};
+ nd.forEach((n,i)=>{const[s,w]=go(n.x,vs);T+=s;
+  if(!n.light){T+=w/2/DEC;p.push([T,x]);T+=3;p.push([T,x]);stopped=true;return}
+  if(off){const ph=((T-off[i])%CYC+CYC)%CYC;if(ph>=GRN){const g=T+CYC-ph;T+=w/2/DEC;p.push([T,x]);T=Math.max(T,g)+2;stopped=true}}
+  p.push([T,x])});
+ for(const[d,v]of[[t.sMi*MI,vs],[(t.sMi+t.hMi)*MI,vh]])if(d>x+.01){T+=go(d,v)[0];p.push([T,x])}
+ return{T,p}}
+function offsets(t,nd,r){if(t.sync==='random')return nd.map(()=>r()*CYC);
+ const ideal=drive(t,nd,null,t.sLim*MPH,t.hLim*MPH).p,at=x=>ideal.find(q=>q[1]>=x-.01)[0],first=nd.find(n=>n.light);
+ const ph=r()*CYC;return nd.map(n=>first?at(n.x)-at(first.x)+ph:0)}
+const eff=(lim,v,q)=>1/(q/lim+(1-q)/v)*MPH; // q = share of the way that traffic holds you to the limit
+function sims(t,o,u){const nd=nodes(t),r=rand(7),q=t.traf/100,out=[];
+ const s0=t.sLim*MPH,h0=t.hLim*MPH,s1=eff(t.sLim,fast(t.sLim,o,u),q),h1=eff(t.hLim,fast(t.hLim,o,u),q);
+ for(let i=0;i<N;i++){const off=offsets(t,nd,r),a=drive(t,nd,off,s0,h0),b=drive(t,nd,off,s1,h1);out.push({off,a,b,save:a.T-b.T})}
+ const s=out.map(k=>k.save).sort((a,b)=>a-b);
+ return{nd,out,mean:s.reduce((a,b)=>a+b,0)/N,lo:s[N*.1|0],hi:s[N*.9|0],base:out.reduce((a,b)=>a+b.a.T,0)/N}}
+const pw=(v0,v1,e)=>(v1/v0)**e,ex=(v0,v1,b)=>Math.exp(b*(v1-v0)*1.609344);
+const span=a=>[Math.min(...a,10),Math.min(Math.max(...a),10)]; // capped at 10: no study goes that far
+const death=(a,b)=>span([pw(a,b,5.5),ex(a,b,.08),pw(a,b,4.9),ex(a,b,.061)]),injury=(a,b)=>span([pw(a,b,2.3),ex(a,b,.03),pw(a,b,3.9),ex(a,b,.06)]);
+const rate=t=>[t.sMi*(t.sLim<=25?.76:1.6)*1e-8,t.hMi*.63*1e-8];
+function risk(t,o,u,f){const q=t.traf/100,w=rate(t),W=w[0]+w[1]||1,s=f(t.sLim,fast(t.sLim,o,u)),h=f(t.hLim,fast(t.hLim,o,u));
+ return[0,1].map(i=>(w[0]*(q+(1-q)*s[i])+w[1]*(q+(1-q)*h[i]))/W)}
+const lifeMin=(t,m)=>{const w=rate(t);return(w[0]+w[1])*(m-1)*YEARS*365.25*1440};
+function impact(v0,v1){const r=1.5,d=.7*9.81,a=v0*MPH,b=v1*MPH,room=a*r+a*a/2/d-b*r;return room<=0?v1:Math.sqrt(Math.max(0,b*b-2*d*room))/MPH}
+const PED=[[23,-2.197],[32,-1.099],[42,0],[50,1.099],[58,2.197]];
+function pedDeath(v){if(v<=0)return 0;let i=0;while(i<3&&v>PED[i+1][0])i++;const[a,b]=PED[i],[c,d]=PED[i+1];return 1/(1+Math.exp(-(b+(v-a)*(d-b)/(c-a))))}
+//END
+{
+const $=i=>document.getElementById(i),KEY='speeding-v1';
+const PRE={
+ 'Across town':{sMi:5,sLim:35,lights:9,stops:1,hMi:0,hLim:65,sync:'timed',traf:0},
+ 'Commute':{sMi:4,sLim:40,lights:7,stops:1,hMi:12,hLim:65,sync:'timed',traf:30},
+ 'Neighborhood':{sMi:1,sLim:25,lights:0,stops:4,hMi:0,hLim:65,sync:'timed',traf:0},
+ 'Road trip':{sMi:4,sLim:35,lights:4,stops:1,hMi:120,hLim:70,sync:'timed',traf:20}};
+let S={...PRE['Across town'],over:10,u:'mph',pick:-1},R,at=1,raf=0;
+const nums=['sMi','sLim','lights','stops','hMi','hLim'];
+const clock=s=>{s=Math.round(Math.abs(s));const h=s/3600|0,m=(s%3600)/60|0,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const f1=x=>x<9.95?x.toFixed(1):String(Math.round(x));
+const rng=(a,b,p='',s='')=>{const x=f1(a),y=f1(b)+(b>9.99?'+':'');if(a>9.99)return p+'10+'+s;return p+(x===y?x:x+' to '+y)+s};
+const big=x=>x>=1e6?f1(x/1e6)+' million':(x>=1e4?Math.round(x/1e3)*1e3:Math.round(x)).toLocaleString('en-US');
+const overTxt=()=>S.over+(S.u==='pct'?'%':' mph')+' over';
+const maxO=()=>S.u==='pct'?40:20;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+$('presets').innerHTML=Object.keys(PRE).map(k=>`<button data-p="${k}">${k}</button>`).join('');
+
+function drawRoad(){const sv=$('road'),W=sv.clientWidth||600,k=R.out[S.pick]||R.out[0],T=k.a.T*at;
+ const st=S.sMi*MI,tot=(S.sMi+S.hMi)*MI||1,x0=14,xw=W-14-52;
+ const share=S.hMi>0&&S.sMi>0?Math.max(st/tot,R.nd.length?.55:.2):S.sMi>0?1:0;
+ const X=m=>x0+xw*(m<=st&&st?share*m/st:share+(1-share)*(m-st)/((tot-st)||1));
+ const pos=p=>{let i=1;while(i<p.length&&p[i][0]<T)i++;if(i>=p.length)return p[p.length-1][1];const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(T-a)/((c-a)||1)};
+ const car=(x,y,c)=>`<g transform="translate(${x-15} ${y-8})"><ellipse cx="16" cy="17.500" rx="18" ry="3" fill="#0006"/><path d="M0 11Q0 6 5 6L9 1Q10 0 12 0L20 0Q22 0 23 1L27 6Q33 6 33 11L33 14Q33 15 32 15L1 15Q0 15 0 14Z" fill="${c}"/><path d="M8.500 6L11.500 2L15 2L15 6ZM17 6L17 2L20.500 2L24 6Z" fill="#22323b"/><circle cx="8" cy="15" r="3.500" fill="#111"/><circle cx="25" cy="15" r="3.500" fill="#111"/></g>`;
+ const pa=pos(k.a.p),pb=pos(k.b.p),end=tot-.5;let h='';
+ h+=`<rect x="0" y="62" width="${W}" height="88" fill="#2b302e"/><rect x="0" y="62" width="${W}" height="3" fill="#e8ece9"/><rect x="0" y="147" width="${W}" height="3" fill="#e8ece9"/>`;
+ h+=`<path d="M0 106H${W}" stroke="#ffd23d" stroke-width="3" stroke-dasharray="18 14"/>`;
+ if(share<1&&share>0)h+=`<path d="M${X(st)} 62V150" stroke="#e8ece9" stroke-width="2" stroke-dasharray="4 4"/><text x="${X(st)+6}" y="170" fill="#fff">Highway</text>`;
+ h+=`<text x="0" y="170" fill="#fff">${share>0?'Streets':'Highway'}</text>`;
+ R.nd.forEach((n,i)=>{const x=X(n.x);if(n.light){const g=((T-k.off[i])%CYC+CYC)%CYC<GRN;
+   h+=`<path d="M${x} 62V46" stroke="#cfd8d3" stroke-width="2"/><rect x="${x-6}" y="20" width="12" height="27" rx="3" fill="#111"/><circle cx="${x}" cy="27" r="4" fill="${g?'#4a1f1c':'#ff4b3a'}"/><circle cx="${x}" cy="39" r="4" fill="${g?'#3dff9a':'#123d29'}"/>`}
+  else h+=`<path d="M${x} 62V44" stroke="#cfd8d3" stroke-width="2"/><path d="M${x-4} 25h8l5 5v8l-5 5h-8l-5-5v-8z" fill="#d2202f" stroke="#fff" stroke-width="1.500"/>`});
+ const fx=X(tot)+4;for(let i=0;i<14;i++)for(let j=0;j<2;j++)if((i+j)%2)h+=`<rect x="${fx+16+j*6}" y="${65+i*5.860}" width="6" height="5.900" fill="#fff"/>`;
+ h+=car(X(pb),86,'#ff7a1a')+car(X(pa),128,'#fff');
+ const lab=(p,y,t)=>{const x=X(p),r=x>W/2;return`<text x="${r?x-22:x+26}" y="${y}" text-anchor="${r?'end':'start'}" fill="#fff" font-weight="600" stroke="#2b302e" stroke-width="4" paint-order="stroke">${t}</text>`};
+ h+=lab(pb,90,pb>=end?`Speeding: there in ${clock(k.b.T)}`:'Speeding')+lab(pa,132,pa>=end?`At the limit: ${clock(k.a.T)}`:'At the limit');
+ h+=`<text x="${W}" y="170" text-anchor="end" fill="#fff" font-weight="600">${clock(T)}${at===1?(k.save>=0?`, ${clock(k.save)} apart`:`, limit car first by ${clock(k.save)}`):''}</text>`;
+ h+=`<text x="0" y="187" fill="#fff" opacity=".85">One example trip. Not to scale.</text>`;
+ sv.innerHTML=h}
+
+let C;
+function curve(){const m=maxO();C=[];for(let o=0;o<=m;o++){const r=sims(S,o,S.u);C.push({o,mean:r.mean/60,lo:r.lo/60,hi:r.hi/60,d:risk(S,o,S.u,death),i:risk(S,o,S.u,injury)})}}
+function chart(id,lo,hi,mid,col,fmt,base){const sv=$(id),W=sv.clientWidth||340,H=250,m=maxO(),l=44,b=H-30,t=12;
+ let mx=Math.max(...C.map(hi)),mn=Math.min(base,...C.map(lo));const raw=(mx-mn||1)/4,e=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*e).find(k=>k>=raw);mx=Math.ceil(mx/st)*st;mn=base?1:Math.floor(mn/st)*st;
+ const X=o=>l+(W-l-14)*o/m,Y=v=>b-(b-t)*(v-mn)/(mx-mn||1);let h='';
+ for(let v=base?0:mn;v<=mx+1e-9;v+=st){const g=base&&v<1?1:v;h+=`<path d="M${l} ${Y(g)}H${W-14}" stroke="var(--line)"/><text x="${l-8}" y="${Y(g)+4}" text-anchor="end" fill="var(--soft)">${+g.toFixed(2)}${base?'×':''}</text>`}
+ for(let o=0;o<=m;o+=S.u==='pct'?10:5)h+=`<text x="${X(o)}" y="${H-8}" text-anchor="middle" fill="var(--soft)">${o?'+'+o+(S.u==='pct'?'%':''):'Limit'}</text>`;
+ h+=`<path d="M${C.map(c=>X(c.o)+' '+Y(hi(c))).join('L')}L${[...C].reverse().map(c=>X(c.o)+' '+Y(lo(c))).join('L')}Z" fill="${col}" opacity=".25"/>`;
+ h+=`<path d="M${C.map(c=>X(c.o)+' '+Y(mid(c))).join('L')}" fill="none" stroke="${col}" stroke-width="2.500"/>`;
+ h+='<g class="cur"></g>';sv.innerHTML=h;
+ const cur=o=>{const c=C[o],x=X(o),r=x>W*.5;sv.querySelector('.cur').innerHTML=`<path d="M${x} ${t}V${b}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${Y(mid(c))}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text x="${x+(r?-10:10)}" y="${t+12}" text-anchor="${r?'end':'start'}" fill="var(--ink)" style="font-size:16px;font-weight:800" stroke="var(--panel)" stroke-width="5" paint-order="stroke">${fmt(c)}</text>`};
+ cur(S.over);const o=e=>Math.max(0,Math.min(m,Math.round((e.clientX-sv.getBoundingClientRect().left-l)/(W-l-14)*m)));
+ sv.onpointermove=e=>cur(o(e));sv.onpointerleave=()=>cur(S.over);sv.onclick=e=>{S.over=o(e);all()}}
+
+const T=(i,t)=>$(i).textContent=t;
+function charts(){chart('c1',c=>c.lo,c=>c.hi,c=>c.mean,'var(--save)',c=>(c.mean<0?'-':'')+clock(c.mean*60),0);
+ chart('c2',c=>c.d[0],c=>c.d[1],c=>Math.sqrt(c.d[0]*c.d[1]),'var(--risk)',c=>rng(...c.d,'','×'),1)}
+function all(keep){
+ S.over=Math.min(S.over,maxO());$('over').max=maxO();$('over').value=S.over;for(const n of nums)if(document.activeElement!==$(n))$(n).value=S[n];$('sync').value=S.sync;$('traf').value=S.traf;
+ R=sims(S,S.over,S.u);if(!keep||S.pick<0){let b=0;R.out.forEach((k,i)=>{if(Math.abs(k.save-R.mean)<Math.abs(R.out[b].save-R.mean))b=i});S.pick=b}
+ const d=risk(S,S.over,S.u,death),j=risk(S,S.over,S.u,injury),sv=R.mean,none=!S.over||S.traf===100;
+ cancelAnimationFrame(raf);at=1;$('scrub').value=1000;$('play').textContent='Replay this trip';
+ const parts=[];if(S.sMi>0)parts.push(`${Math.round(fast(S.sLim,S.over,S.u))} in a ${S.sLim}`);if(S.hMi>0)parts.push(`${Math.round(fast(S.hLim,S.over,S.u))} in a ${S.hLim}`);
+ T('overL',S.over?`${overTxt()}: ${parts.join(', ')}`:'At the limit');
+ T('fSave',(sv<-.5?'-':'')+clock(sv));T('fSaveT',`saved on average, on a ${clock(R.base)} trip. Most trips: ${R.lo<-.5?'-':''}${clock(R.lo)} to ${R.hi<-.5?'-':''}${clock(R.hi)}.`);
+ T('fRisk',rng(...d,'','×'));T('fRiskT',`the risk that someone dies. An injury crash is ${rng(...j)} times as likely.`);
+ T('trafL',`Share of the way that cars ahead hold you to the limit: ${S.traf}%`);
+ curve();
+ T('chH',none?'Time saved is small. Risk climbs fast.':`${overTxt()[0].toUpperCase()+overTxt().slice(1)} cuts the trip by ${Math.max(0,sv/R.base*100).toFixed(0)}% and raises the death risk by ${Math.round((d[0]-1)*100)}% to ${Math.round((d[1]-1)*100)}%`);
+ charts();const stp=5;$('tb').innerHTML=C.filter(c=>c.o%stp===0&&c.o).map(c=>`<tr><td>${c.o}${S.u==='pct'?'%':' mph'}</td><td>${c.mean<-.008?'-':''}${clock(c.mean*60)}</td><td>${rng(...c.i,'','×')}</td><td>${rng(...c.d,'','×')}</td></tr>`).join('');
+ const L=d.map(m=>lifeMin(S,m)),s=sv/60,top=Math.max(s,L[1],.01);
+ T('lifeH',none?'Move the slider to see the trade':s<L[0]?'On average, this costs more life than it saves in time':s<L[1]?'The time saved is about the same size as the life lost':'Here the time saved is bigger than the average life lost');
+ $('bars').innerHTML=`<div>Time saved: <b>${(sv<-.5?'-':'')+clock(sv)}</b><div style="width:${Math.max(0,s/top*100)}%;background:var(--save)"></div></div><div>Life lost, averaged over everyone: <b>${clock(L[0]*60)} to ${clock(L[1]*60)}</b><div style="width:${L[1]/top*100}%;background:linear-gradient(90deg,var(--risk) ${L[1]?L[0]/L[1]*100:0}%,color-mix(in srgb,var(--risk) 40%,transparent) 0)"></div></div>`;
+ const w=rate(S),p=w[0]+w[1];
+ T('oddsB',p?none?`1 in ${big(1/p)}`:`1 in ${big(1/(p*d[1]))} to 1 in ${big(1/(p*d[0]))}`:'No distance yet');T('oddsT',p?`The chance that someone dies on one such trip ${none?'at the limit':'while speeding. At the limit it is about 1 in '+big(1/p)}.`:'Add some miles above.');
+ const M=d.map(m=>p*(m-1)*1e6*250);T('milB',none||!p?'No extra deaths':`${big(M[0])} to ${big(M[1])} more deaths a year`);T('milT','if a million people made this trip this way every workday.');
+ const v1=fast(S.sLim,S.over,S.u),im=impact(S.sLim,v1),pd=pedDeath(im);
+ T('stepT',`A driver doing ${S.sLim} sees them, brakes, and stops just in time. A driver doing ${Math.round(v1)} brakes at the same moment.`);
+ T('stepB',none||!S.over?'Both stop in time.':`The speeding car hits them at ${Math.round(im)} mph.`);
+ T('stepR',S.over?`About ${Math.round(pd*100)}% of pedestrians hit at that speed die.`:'Move the slider to see what changes.');
+ document.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===S.u));
+ document.querySelectorAll('[data-p]').forEach(b=>{const q=PRE[b.dataset.p];b.setAttribute('aria-pressed',Object.keys(q).every(k=>q[k]===S[k]))});
+ drawRoad();save()}
+function start(d){let o=d;if(!o||!o.u)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o)for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];all(true);
+ const ro=new ResizeObserver(()=>{drawRoad();charts()});ro.observe($('road'))}
+$('over').oninput=e=>{S.over=+e.target.value;all()};
+$('units').onclick=e=>{const u=e.target.dataset.u;if(!u||u===S.u)return;const lim=S.sMi>0?S.sLim:S.hLim;S.over=Math.round(u==='pct'?S.over/lim*100:S.over*lim/100);S.u=u;all()};
+$('presets').onclick=e=>{const p=PRE[e.target.dataset.p];if(p){Object.assign(S,p);all()}};
+for(const n of nums){$(n).oninput=e=>{const i=e.target,v=+i.value;if(i.value===''||!(v>=+i.min&&v<=+i.max))return;S[n]=n==='lights'||n==='stops'?Math.round(v):v;all()};$(n).onblur=()=>$(n).value=S[n]}
+$('sync').onchange=e=>{S.sync=e.target.value;all()};$('traf').oninput=e=>{S.traf=+e.target.value;all()};
+$('scrub').oninput=e=>{cancelAnimationFrame(raf);at=e.target.value/1000;drawRoad()};
+$('next').onclick=()=>{S.pick=(S.pick+1+Math.floor(Math.random()*(N-2)))%N;save();run()};
+function run(){cancelAnimationFrame(raf);if(matchMedia('(prefers-reduced-motion:reduce)').matches){at=1;drawRoad();return}
+ let t0;const f=t=>{t0??=t;at=Math.min(1,(t-t0)/9000);$('scrub').value=at*1000;drawRoad();if(at<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+$('play').onclick=run;
+start();
+}
+</script></body></html>
